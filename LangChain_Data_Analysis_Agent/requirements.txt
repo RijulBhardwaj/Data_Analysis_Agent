@@ -1,5 +1,8 @@
 langchain
+langchain-experimental
+langchain-community
 openai
 streamlit
-python-environ
+django-environ
 tabulate
+pandas

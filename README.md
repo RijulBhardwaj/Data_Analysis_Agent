@@ -1,231 +1,74 @@
-#  Agent for Data Analysis and Querying 
+<div align="center">
 
+<img src="assets/logo.svg" alt="Chat with your CSV logo" width="120" />
 
+# Chat with your CSV
 
----
+**A Streamlit app that lets you ask questions of any CSV in plain English and get back an answer, table or chart, powered by a LangChain pandas agent.**
 
-# CSV Query Agent
+![Python](https://img.shields.io/badge/Python-3.10%2B-3776AB?logo=python&logoColor=white)
+![LangChain](https://img.shields.io/badge/LangChain-pandas%20agent-1C3C3C)
+![OpenAI](https://img.shields.io/badge/OpenAI-LLM-412991?logo=openai&logoColor=white)
+![Streamlit](https://img.shields.io/badge/Streamlit-UI-FF4B4B?logo=streamlit&logoColor=white)
 
-## Getting Started
+[Features](#features) · [Architecture](#architecture) · [Quickstart](#quickstart) · [Results](#results) · [Roadmap](#roadmap)
 
-To get started, you'll need to install the following packages:
+</div>
 
-| Package         | Installation Command           |
-|-----------------|--------------------------------|
-| `langchain`     | `pip install langchain`        |
-| `openai`        | `pip install openai`           |
-| `streamlit`     | `pip install streamlit`        |
-| `python-environ`| `pip install python-environ`   |
-| `tabulate`      | `pip install tabulate`         |
+## Features
 
-## Setting Up the Agent
+- Upload any CSV and ask questions in natural language
+- The LLM writes and runs pandas code over your data (LangChain `create_pandas_dataframe_agent`)
+- Replies are constrained to JSON so the UI can render a text answer, a table, a bar chart or a line chart
+- Bring your own OpenAI key in the sidebar, or set it in `.env`
 
-We're using `create_pandas_dataframe_agent` from LangChain. An agent is a software program that can access and use a large language model (LLM). The agent processes user input and generates responses by leveraging data from sources such as CSV files.
+## Architecture
 
-### Steps to Set Up
-
-1. **Create a `.env` File**:
-   Add your OpenAI API key to a `.env` file:
-   ```
-   apikey=your_openai_api_key
-   ```
-
-2. **Create `agent.py`**:
-   - **Imports and API Key Setup**:
-     ```python
-     from langchain import OpenAI
-     from langchain.agents import create_pandas_dataframe_agent
-     import pandas as pd
-     import environ
-
-     env = environ.Env()
-     environ.Env.read_env()
-
-     API_KEY = env("apikey")
-     ```
-
-   - **Create the Agent**:
-     ```python
-     def create_agent(filename: str):
-         """
-         Create an agent that can access and use a large language model (LLM).
-
-         Args:
-             filename: The path to the CSV file that contains the data.
-
-         Returns:
-             An agent that can access and use the LLM.
-         """
-
-         
-         llm = OpenAI(openai_api_key=API_KEY)
-
-         
-         df = pd.read_csv(filename)
-
-         
-         return create_pandas_dataframe_agent(llm, df, verbose=False)
-     ```
-
-   - **Query the Agent**:
-     ```python
-     def query_agent(agent, query):
-         """
-         Query an agent and return the response as a string.
-
-         Args:
-             agent: The agent to query.
-             query: The query to ask the agent.
-
-         Returns:
-             The response from the agent as a string.
-         """
-
-         prompt = (
-             """
-                 For the following query, if it requires drawing a table, reply as follows:
-                 {"table": {"columns": ["column1", "column2", ...], "data": [[value1, value2, ...], [value1, value2, ...], ...]}}
-
-                 If the query requires creating a bar chart, reply as follows:
-                 {"bar": {"columns": ["A", "B", "C", ...], "data": [25, 24, 10, ...]}}
-
-                 If the query requires creating a line chart, reply as follows:
-                 {"line": {"columns": ["A", "B", "C", ...], "data": [25, 24, 10, ...]}}
-
-                 There can only be two types of chart, "bar" and "line".
-
-                 If it is just asking a question that requires neither, reply as follows:
-                 {"answer": "answer"}
-                 Example:
-                 {"answer": "The title with the highest rating is 'Gilead'"}
-
-                 If you do not know the answer, reply as follows:
-                 {"answer": "I do not know."}
-
-                 Return all output as a string.
-
-                 All strings in "columns" list and data list, should be in double quotes,
-
-                 For example: {"columns": ["title", "ratings_count"], "data": [["Gilead", 361], ["Spider's Web", 5164]]}
-
-                 Lets think step by step.
-
-                 Below is the query.
-                 Query: 
-                 """
-             + query
-         )
-
-         
-         response = agent.run(prompt)
-
-         # now we will convert the response to a string.
-         return response.__str__()
-     ```
-
-## Setting Up the Streamlit Interface
-
-Streamlit is a Python library for creating web apps for machine learning and data science. Create a file named `interface.py`:
-
-### Imports and Decode Function
-
-```python
-import streamlit as st
-import pandas as pd
-import json
-from agent import query_agent, create_agent
-
-def decode_response(response: str) -> dict:
-    """Convert the string response from the model to a dictionary object.
-
-    Args:
-        response (str): Response from the model
-
-    Returns:
-        dict: Dictionary with response data
-    """
-    return json.loads(response)
+```mermaid
+flowchart LR
+  U[User + CSV upload] --> S[Streamlit interface.py]
+  S --> A[agent.py: pandas DataFrame agent]
+  A --> L[OpenAI LLM]
+  L -->|generated pandas code| A
+  A -->|JSON: answer / table / bar / line| S
+  S --> R[st.write / st.table / st.bar_chart / st.line_chart]
 ```
 
-### Write Response Function
+## Tech stack
 
-```python
-def write_response(response_dict: dict):
-    """
-    Write a response from an agent to a Streamlit app.
+Python, LangChain (`langchain-experimental`, `langchain-community`), OpenAI, Streamlit, pandas, django-environ.
 
-    Args:
-        response_dict: The response from the agent.
+## Quickstart
 
-    Returns:
-        None.
-    """
-
-    # Check if the response is an answer.
-    if "answer" in response_dict:
-        st.write(response_dict["answer"])
-
-    # Check if the response is a bar chart.
-    if "bar" in response_dict:
-        data = response_dict["bar"]
-        df = pd.DataFrame(data)
-        df.set_index("columns", inplace=True)
-        st.bar_chart(df)
-
-    # Check if the response is a line chart.
-    if "line" in response_dict:
-        data = response_dict["line"]
-        df = pd.DataFrame(data)
-        df.set_index("columns", inplace=True)
-        st.line_chart(df)
-
-    # Check if the response is a table.
-    if "table" in response_dict:
-        data = response_dict["table"]
-        df = pd.DataFrame(data["data"], columns=data["columns"])
-        st.table(df)
+```bash
+git clone https://github.com/RijulBhardwaj/Data_Analysis_Agent.git
+cd Data_Analysis_Agent/LangChain_Data_Analysis_Agent
+pip install -r requirements.txt
+cp .env.example .env            # put your key in .env, or paste it in the app sidebar
+streamlit run interface.py
 ```
 
-### Create Streamlit Interface
+Security note: the agent is created with `allow_dangerous_code=True`, so model-generated Python runs on the machine hosting the app. Only run it locally or in a sandbox, and do not expose it publicly with a shared key.
 
-```python
-st.title(" Chat with your CSV")
+## Project structure
 
-st.write("Please upload your CSV file below.")
-
-data = st.file_uploader("Upload a CSV")
-
-query = st.text_area("Insert your query")
-
-if st.button("Submit Query", type="primary"):
-    # Create an agent from the CSV file.
-    agent = create_agent(data)
-
-    # Query the agent.
-    response = query_agent(agent=agent, query=query)
-
-    # Decode the response.
-    decoded_response = decode_response(response)
-
-    # Write the response to the Streamlit app.
-    write_response(decoded_response)
+```
+LangChain_Data_Analysis_Agent/
+  agent.py          # builds the agent, wraps the query in a JSON-output prompt
+  interface.py      # Streamlit UI: upload, query, render answer/table/chart
+  requirements.txt
+  .env.example
 ```
 
-## How It Works
+## Results
 
-1. **Setup**:
-   - Install necessary packages.
-   - Configure the API key for OpenAI. We use the gpt 3.5 turbo model in this.
+This is a tooling demo; no accuracy benchmark has been run, and none is claimed.
 
-2. **Agent Creation**:
-   - **`create_agent`**: Reads a CSV file into a Pandas DataFrame and creates an agent using LangChain's `create_pandas_dataframe_agent`.
+## Roadmap
 
-3. **Query Processing**:
-   - **`query_agent`**: Constructs a prompt based on user queries, sends it to the agent, and processes the response.
+- Move to a chat-style model (`ChatOpenAI`) and the current LangChain agent API
+- Sandbox code execution
+- Handle non-JSON model replies gracefully
+- Sample dataset and screenshot in the README
 
-4. **Interface Setup**:
-   - **Streamlit**: Provides a user interface for file upload and query submission. It processes the agent's response and displays results in the form of text, tables, or charts.
-
-
-I opted for the LangChain framework in this solution, using the concept of the LLM absorbing user prompt and csv file data, which it then sens to a code interpretor that generates code for said task. This can include lets say plot generation between 2 collumns or even a simple response to show first five rows.
----
+See also [Data_Analysis_Agent_2](https://github.com/RijulBhardwaj/Data_Analysis_Agent_2), the AutoGen / OpenAI Assistants variant.

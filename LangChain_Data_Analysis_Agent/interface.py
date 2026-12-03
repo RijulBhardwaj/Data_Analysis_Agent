@@ -54,13 +54,15 @@ st.title("👨‍💻 Chat with your CSV")
 
 st.write("Please upload your CSV file below.")
 
+api_key = st.sidebar.text_input("OpenAI API key", type="password", help="Used only for this session; falls back to .env")
+
 data = st.file_uploader("Upload a CSV")
 
 query = st.text_area("Insert your query")
 
 if st.button("Submit Query", type="primary"):
     # Create an agent from the CSV file.
-    agent = create_agent(data)
+    agent = create_agent(data, api_key or None)
 
     # Query the agent.
     response = query_agent(agent=agent, query=query)
