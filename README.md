@@ -13,6 +13,8 @@
 
 [Features](#features) · [Architecture](#architecture) · [Quickstart](#quickstart) · [Results](#results) · [Roadmap](#roadmap)
 
+<img src="assets/banner.svg" alt="Chat with your CSV: upload a CSV, a LangChain pandas agent writes code, replies in JSON, Streamlit shows an answer, table, bar chart or line chart." width="900">
+
 </div>
 
 ## Features
