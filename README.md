@@ -1,21 +1,49 @@
 <div align="center">
 
-<img src="assets/logo.svg" alt="Chat with your CSV logo" width="120" />
+<table>
+<tr>
+<td width="170" align="center"><img src="assets/mascot.svg" width="140" alt="Cartoon panda holding a small bar-chart board in front of its belly."></td>
+<td>
+<h1>Chat with your CSV</h1>
+<b>Ask questions of any CSV in plain English.</b><br>
+<b>Get back an answer, a table or a chart.</b>
+</td>
+</tr>
+</table>
 
-# Chat with your CSV
+<p align="center">
+<a href="#quickstart"><img src="https://img.shields.io/badge/QUICK_START-RUN_IT-22C55E?style=for-the-badge&labelColor=0D1117" alt="QUICK START: RUN IT"></a>
+<img src="https://img.shields.io/badge/PYTHON-3.10%2B-3776AB?style=for-the-badge&labelColor=0D1117" alt="PYTHON: 3.10+">
+<img src="https://img.shields.io/badge/AGENT-LANGCHAIN_PANDAS-1C3C3C?style=for-the-badge&labelColor=0D1117" alt="AGENT: LANGCHAIN PANDAS">
+<img src="https://img.shields.io/badge/OUTPUT-TEXT_%2F_TABLE_%2F_CHART-F59E0B?style=for-the-badge&labelColor=0D1117" alt="OUTPUT: TEXT / TABLE / CHART">
+<img src="https://img.shields.io/badge/STACK-STREAMLIT_%2B_OPENAI-FF4B4B?style=for-the-badge&labelColor=0D1117" alt="STACK: STREAMLIT + OPENAI">
+</p>
+<p align="center">
+<img src="https://img.shields.io/badge/LangChain-1C3C3C?style=flat" alt="LangChain">
+<img src="https://img.shields.io/badge/OpenAI-412991?style=flat&logo=openai&logoColor=white" alt="OpenAI">
+<img src="https://img.shields.io/badge/Streamlit-FF4B4B?style=flat&logo=streamlit&logoColor=white" alt="Streamlit">
+<img src="https://img.shields.io/badge/pandas-150458?style=flat&logo=pandas&logoColor=white" alt="pandas">
+<img src="https://img.shields.io/badge/python--dotenv-475569?style=flat" alt="python-dotenv">
+</p>
+<!-- LIVE_DEMO -->
 
-**A Streamlit app that lets you ask questions of any CSV in plain English and get back an answer, table or chart, powered by a LangChain pandas agent.**
+<img src="https://readme-typing-svg.demolab.com/?font=Fira+Code&color=22C55E&background=0D1117&width=600&center=true&vCenter=true&lines=streamlit+run+interface.py" alt="Animated terminal line typing: streamlit run interface.py">
 
-![Python](https://img.shields.io/badge/Python-3.10%2B-3776AB?logo=python&logoColor=white)
-![LangChain](https://img.shields.io/badge/LangChain-pandas%20agent-1C3C3C)
-![OpenAI](https://img.shields.io/badge/OpenAI-LLM-412991?logo=openai&logoColor=white)
-![Streamlit](https://img.shields.io/badge/Streamlit-UI-FF4B4B?logo=streamlit&logoColor=white)
+<img src="assets/story.svg" width="100%" alt="Comic strip: a panda has a CSV but does not write pandas, a LangChain agent writes the code, and the Streamlit app returns an answer, table or chart.">
 
 [Features](#features) · [Architecture](#architecture) · [Quickstart](#quickstart) · [Results](#results) · [Roadmap](#roadmap)
 
 <img src="assets/banner.svg" alt="Chat with your CSV: upload a CSV, a LangChain pandas agent writes code, replies in JSON, Streamlit shows an answer, table, bar chart or line chart." width="900">
 
 </div>
+
+## 📰 News
+
+- **2026-12-03**: Illustrated README: mascot, comic strip and badge grid.
+- **2026-12-03**: README polish, logo, bring-your-own API key and fixed requirements (PR #1).
+- **2024-09-14**: README refinements.
+- **2024-09-13**: Repository created; LangChain agent and Streamlit interface added.
+
 
 ## Features
 
