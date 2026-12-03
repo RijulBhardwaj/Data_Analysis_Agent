@@ -2,31 +2,29 @@ import pandas as pd
 from langchain_experimental.agents import create_pandas_dataframe_agent
 from langchain_community.llms import OpenAI
 import environ
-import sys  
 
-# Setting up the api key
+# API key: read from .env (apikey=...) or the OPENAI_API_KEY variable; the UI can also pass one in.
 env = environ.Env()
 environ.Env.read_env()
+API_KEY = env("apikey", default=None) or env("OPENAI_API_KEY", default=None)
 
-# Check if API_KEY is set
-API_KEY = env("apikey", default=None)  #default=None to avoid KeyError
-if API_KEY is None:
-    print("Error: 'apikey' environment variable is not set.")
-    sys.exit(1)  # Exit if API_KEY is not set
-
-def create_agent(filename: str):
+def create_agent(filename, api_key: str = None):
     """
     Create an agent that can access and use a large language model (LLM).
 
     Args:
-        filename: The path to the CSV file that contains the data.
+        filename: The path (or uploaded file object) of the CSV file.
+        api_key: OpenAI API key; falls back to the environment.
 
     Returns:
         An agent that can access and use the LLM.
     """
 
     # Create an OpenAI object.
-    llm = OpenAI(openai_api_key=API_KEY) # the model is set to gpt-3.5-turbo as openai uses that by default
+    key = api_key or API_KEY
+    if not key:
+        raise ValueError("No OpenAI API key: set apikey in .env or enter one in the UI.")
+    llm = OpenAI(openai_api_key=key)  # completion model; default model comes from langchain_community
 
     # Read the CSV file into a Pandas DataFrame.
     df = pd.read_csv(filename)
