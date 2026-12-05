@@ -40,7 +40,9 @@ def test_check_code_allows_normal():
 
 
 def test_runs_and_returns_table_scalar_fig():
-    r = run_code("result = df.groupby('b', as_index=False)['a'].sum()\nfig = px.bar(result, x='b', y='a')", DF)
+    r = run_code(
+        "result = df.groupby('b', as_index=False)['a'].sum()\nfig = px.bar(result, x='b', y='a')", DF
+    )
     assert r.kind == "table" and r.table["a"].tolist() == [4, 2] and r.fig is not None
     s = run_code("result = df['a'].mean()", DF)
     assert s.kind == "scalar" and s.scalar == "2.0"
@@ -63,3 +65,29 @@ def test_timeout():
 def test_runtime_import_guard_and_no_builtin_open():
     with pytest.raises(SandboxError):
         run_code("result = [c for c in ().__class__.__mro__]", DF)
+
+
+def test_sandbox_env_has_no_secrets(monkeypatch):
+    monkeypatch.setenv("ANTHROPIC_API_KEY", "sk-secret")
+    # os is blocked, so probe via the worker environment directly
+    import subprocess
+    import sys
+
+    from ask_spreadsheet import sandbox
+
+    seen = {}
+    real = subprocess.run
+
+    def spy(*a, **k):
+        seen.update(k)
+        return real(*a, **k)
+
+    monkeypatch.setattr(sandbox.subprocess, "run", spy)
+    run_code("result = 1", DF)
+    assert "ANTHROPIC_API_KEY" not in seen["env"] and seen["cwd"] and sys.executable
+
+
+def test_sandbox_cannot_write_files():
+    # file writing is blocked by the AST policy; the rlimit is the backstop if it were bypassed
+    with pytest.raises(SandboxError):
+        run_code("df.to_csv('x.csv')", DF)

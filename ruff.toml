@@ -1,0 +1,7 @@
+line-length = 110
+target-version = "py313"
+
+[lint]
+select = ["E", "F", "I", "B", "UP"]
+# `ruff format` wraps code; remaining long lines are prompt/help strings
+ignore = ["E501"]

@@ -1,4 +1,5 @@
 """Automatic dataset profile (no LLM needed)."""
+
 from __future__ import annotations
 
 import pandas as pd
@@ -39,7 +40,10 @@ def profile(df: pd.DataFrame, top_n: int = 5) -> dict:
     cat_cols = [c for c, k in kinds.items() if k in ("categorical", "boolean")]
     summary = df[num_cols].describe().T if num_cols else pd.DataFrame()
     corr = df[num_cols].corr() if len(num_cols) >= 2 else pd.DataFrame()
-    top = {c: df[c].value_counts(dropna=True).head(top_n).rename_axis(c).reset_index(name="count") for c in cat_cols}
+    top = {
+        c: df[c].value_counts(dropna=True).head(top_n).rename_axis(c).reset_index(name="count")
+        for c in cat_cols
+    }
     return {
         "rows": len(df),
         "cols": df.shape[1],

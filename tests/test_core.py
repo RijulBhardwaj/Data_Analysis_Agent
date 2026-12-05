@@ -1,10 +1,9 @@
-import io
-
 import numpy as np
 import pandas as pd
 import pytest
 
-from ask_spreadsheet import charts, cleaning, io as sio, profile, samples
+from ask_spreadsheet import charts, cleaning, profile, samples
+from ask_spreadsheet import io as sio
 
 
 def test_profile_basic():

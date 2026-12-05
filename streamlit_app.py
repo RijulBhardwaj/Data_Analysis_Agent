@@ -1,15 +1,20 @@
 """Ask Your Spreadsheet - Streamlit entry point (thin UI over the ask_spreadsheet package)."""
+
 from __future__ import annotations
 
 import pandas as pd
 import streamlit as st
 
-from ask_spreadsheet import analyst, charts, cleaning, io as sio, profile as prof, samples
+from ask_spreadsheet import analyst, charts, cleaning, export, samples, sqlmode
+from ask_spreadsheet import io as sio
+from ask_spreadsheet import profile as prof
 from ask_spreadsheet.llm import PROVIDERS, LLMClient, LLMError
 
 st.set_page_config(page_title="Ask Your Spreadsheet", page_icon="📊", layout="wide")
 st.title("📊 Ask Your Spreadsheet")
-st.caption("Profile, chart and clean a CSV/Excel file without a key. Add an API key to ask questions in plain English.")
+st.caption(
+    "Profile, chart and clean a CSV/Excel file without a key. Add an API key to ask questions in plain English."
+)
 
 # ---------------- sidebar: LLM settings ----------------
 with st.sidebar:
@@ -20,10 +25,16 @@ with st.sidebar:
         secret_default = st.secrets.get(secret_name, "")
     except Exception:
         secret_default = ""
-    api_key = st.text_input(f"{provider} API key", type="password", value=secret_default,
-                            help="Used only for this session; never stored or logged.")
+    api_key = st.text_input(
+        f"{provider} API key",
+        type="password",
+        value=secret_default,
+        help="Used only for this session; never stored or logged.",
+    )
     model = st.selectbox("Model", PROVIDERS[provider]["models"])
-    st.caption("When you ask a question, the column names, the first 3 rows and the result preview are sent to the provider.")
+    st.caption(
+        "When you ask a question, the column names, the first 3 rows and the result preview are sent to the provider."
+    )
 
 
 def get_llm() -> LLMClient | None:
@@ -33,38 +44,81 @@ def get_llm() -> LLMClient | None:
 
 
 # ---------------- data source ----------------
-def set_data(df: pd.DataFrame, name: str) -> None:
-    st.session_state.update(df=df, original=df.copy(), source=name, chat=[], suggestions=None)
+def set_data(tables: dict[str, pd.DataFrame], name: str) -> None:
+    active = next(iter(tables))
+    st.session_state.update(
+        tables=tables,
+        originals={k: v.copy() for k, v in tables.items()},
+        active=active,
+        df=tables[active],
+        original=tables[active].copy(),
+        source=name,
+        chat=[],
+        suggestions=None,
+        clean_log=[],
+    )
 
 
-src = st.radio("Data", ["Sample dataset", "Upload a file"], horizontal=True)
+src = st.radio("Data", ["Sample dataset", "Upload files"], horizontal=True)
+up = None
 if src == "Sample dataset":
-    label = st.selectbox("Sample", list(samples.SAMPLES), help="Both datasets are synthetic (generated, not real).")
+    label = st.selectbox(
+        "Sample",
+        [*samples.SAMPLES, samples.JOIN_DEMO],
+        help="All samples are synthetic (generated, not real). The join demo loads two tables.",
+    )
     if st.session_state.get("source") != label:
-        set_data(samples.load_sample(label), label)
+        set_data(samples.load_tables(label), label)
 else:
-    up = st.file_uploader("CSV, TSV or Excel file", type=["csv", "tsv", "txt", "xlsx", "xlsm"])
-    if up is not None:
-        raw = up.getvalue()
-        sheet = 0
-        if up.name.lower().endswith((".xlsx", ".xlsm")):
+    up = st.file_uploader(
+        "CSV, TSV or Excel files (several files can be joined in SQL mode)",
+        type=["csv", "tsv", "txt", "xlsx", "xlsm"],
+        accept_multiple_files=True,
+    )
+    if up:
+        loaded, key_parts = {}, []
+        for f in up:
+            raw = f.getvalue()
+            sheet = 0
+            if f.name.lower().endswith((".xlsx", ".xlsm")):
+                try:
+                    sheets = sio.excel_sheets(raw)
+                    sheet = (
+                        st.selectbox(f"Sheet of {f.name}", sheets, key=f"sheet_{f.name}")
+                        if len(sheets) > 1
+                        else sheets[0]
+                    )
+                except Exception as e:
+                    st.error(f"Could not open workbook {f.name}: {e}")
+                    st.stop()
+            key_parts.append(f"{f.name}:{len(raw)}:{sheet}")
             try:
-                sheets = sio.excel_sheets(raw)
-                sheet = st.selectbox("Sheet", sheets) if len(sheets) > 1 else sheets[0]
-            except Exception as e:
-                st.error(f"Could not open workbook: {e}")
-                st.stop()
-        key = f"{up.name}:{len(raw)}:{sheet}"
-        if st.session_state.get("source") != key:
-            try:
-                set_data(sio.load_table(up.name, raw, sheet), key)
+                loaded[sqlmode.safe_table_name(f.name, set(loaded))] = sio.load_table(f.name, raw, sheet)
             except ValueError as e:
                 st.error(str(e))
                 st.stop()
+        if st.session_state.get("source") != "|".join(key_parts):
+            set_data(loaded, "|".join(key_parts))
 
-if "df" not in st.session_state or (src == "Upload a file" and up is None):
-    st.info("Pick a sample dataset or upload a file to begin.")
+if "df" not in st.session_state or (src == "Upload files" and not up):
+    st.info("Pick a sample dataset or upload one or more files to begin.")
     st.stop()
+
+tables: dict[str, pd.DataFrame] = st.session_state["tables"]
+if len(tables) > 1:
+    chosen = st.selectbox(
+        "Working table (Profile, Charts, Clean and Python mode use this one)",
+        list(tables),
+        index=list(tables).index(st.session_state["active"]),
+    )
+    if chosen != st.session_state["active"]:
+        st.session_state.update(
+            active=chosen, df=tables[chosen], original=st.session_state["originals"][chosen].copy()
+        )
+        st.rerun()
+    st.caption(
+        "Tables available to SQL mode: " + ", ".join(f"`{k}` ({len(v):,} rows)" for k, v in tables.items())
+    )
 
 df: pd.DataFrame = st.session_state["df"]
 st.write(f"**{len(df):,} rows x {df.shape[1]} columns**")
@@ -106,10 +160,22 @@ with tab_charts:
     kind = a.selectbox("Chart type", charts.CHART_TYPES)
     kinds = {col: prof.column_kind(df[col]) for col in cols}
     x_pref = [col for col in cols if kinds[col] in ("categorical", "datetime")] or cols
-    num_pref = [col for col in cols if kinds[col] == "numeric" and df[col].nunique() < len(df)] or [col for col in cols if kinds[col] == "numeric"]
-    x = b.selectbox("X", cols, index=cols.index(x_pref[0]) if kind not in ("histogram", "box") else cols.index(num_pref[0] if num_pref else cols[0]))
+    num_pref = [col for col in cols if kinds[col] == "numeric" and df[col].nunique() < len(df)] or [
+        col for col in cols if kinds[col] == "numeric"
+    ]
+    x = b.selectbox(
+        "X",
+        cols,
+        index=cols.index(x_pref[0])
+        if kind not in ("histogram", "box")
+        else cols.index(num_pref[0] if num_pref else cols[0]),
+    )
     y_opts = [None] + cols
-    y = c.selectbox("Y", y_opts, index=0 if kind in ("histogram", "box", "pie") or not num_pref else y_opts.index(num_pref[-1]))
+    y = c.selectbox(
+        "Y",
+        y_opts,
+        index=0 if kind in ("histogram", "box", "pie") or not num_pref else y_opts.index(num_pref[-1]),
+    )
     color = d.selectbox("Color / group", [None] + cols)
     agg = e.selectbox("Aggregate (bar/line)", charts.AGGS)
     try:
@@ -126,7 +192,9 @@ with tab_clean:
         plan = {}
         for col in df.columns[df.isna().any()]:
             r1, r2 = st.columns([2, 1])
-            strat = r1.selectbox(f"{col} ({int(df[col].isna().sum())} missing)", cleaning.FILL_STRATEGIES, key=f"fill_{col}")
+            strat = r1.selectbox(
+                f"{col} ({int(df[col].isna().sum())} missing)", cleaning.FILL_STRATEGIES, key=f"fill_{col}"
+            )
             const = r2.text_input("Value", key=f"const_{col}") if strat == "constant" else None
             plan[col] = (strat, const)
         if not plan:
@@ -135,23 +203,31 @@ with tab_clean:
     if cc1.button("Apply cleaning", type="primary"):
         work, log = df, []
         if do_types:
-            work, l = cleaning.fix_dtypes(work); log += l
+            work, step = cleaning.fix_dtypes(work)
+            log += step
         if do_dupes:
-            work, l = cleaning.drop_duplicates(work); log += l
-        work, l = cleaning.fill_missing(work, plan); log += l
-        st.session_state["df"] = work
+            work, step = cleaning.drop_duplicates(work)
+            log += step
+        work, step = cleaning.fill_missing(work, plan)
+        log += step
+        st.session_state["df"] = tables[st.session_state["active"]] = work
         st.session_state["clean_log"] = log or ["Nothing to change."]
         st.rerun()
     if cc2.button("Reset to original"):
-        st.session_state["df"] = st.session_state["original"].copy()
+        st.session_state["df"] = tables[st.session_state["active"]] = st.session_state["original"].copy()
         st.session_state["clean_log"] = ["Reset to the original data."]
         st.rerun()
     for line in st.session_state.get("clean_log", []):
         st.write("- " + line)
     d1, d2 = st.columns(2)
     d1.download_button("Download cleaned CSV", sio.to_csv_bytes(df), "cleaned.csv", "text/csv")
-    d2.download_button("Download cleaned Excel", sio.to_xlsx_bytes(df), "cleaned.xlsx",
-                       "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet")
+    d2.download_button(
+        "Download cleaned Excel",
+        sio.to_xlsx_bytes(df),
+        "cleaned.xlsx",
+        "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+    )
+
 
 # ---------------- ask ----------------
 def render_analysis(a: analyst.Analysis) -> None:
@@ -174,7 +250,16 @@ def render_analysis(a: analyst.Analysis) -> None:
 with tab_ask:
     llm = get_llm()
     if llm is None:
-        st.info(f"Add a {provider} API key in the sidebar to ask questions. Profile, Charts and Clean work without one.")
+        st.info(
+            f"Add a {provider} API key in the sidebar to ask questions. Profile, Charts and Clean work without one."
+        )
+    sql_mode = st.radio(
+        "How should the AI answer?",
+        ["Python (pandas, sandboxed)", "SQL (DuckDB, read-only, joins across tables)"],
+        horizontal=True,
+        key="mode",
+        help="SQL mode lets the model write one SELECT only; it cannot change data or touch files.",
+    ).startswith("SQL")
     st.subheader("Suggested questions")
     if llm is not None and st.button("Generate with AI"):
         try:
@@ -198,6 +283,27 @@ with tab_ask:
             st.write(question)
         with st.chat_message("assistant"):
             with st.spinner("Thinking..."):
-                res = analyst.ask(df, question, llm, st.session_state.get("chat", []))
+                history = st.session_state.get("chat", [])
+                res = (
+                    analyst.ask_sql(tables, question, llm, history)
+                    if sql_mode
+                    else analyst.ask(df, question, llm, history)
+                )
             render_analysis(res)
         st.session_state.setdefault("chat", []).append(res)
+
+    chat = st.session_state.get("chat", [])
+    if chat:
+        e1, e2 = st.columns(2)
+        e1.download_button(
+            "Export report (Markdown)",
+            export.to_markdown(chat, st.session_state["source"]),
+            "analysis_report.md",
+            "text/markdown",
+        )
+        e2.download_button(
+            "Export notebook (.ipynb)",
+            export.to_notebook(chat, tables),
+            "analysis.ipynb",
+            "application/x-ipynb+json",
+        )

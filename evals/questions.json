@@ -1,0 +1,137 @@
+[
+ {
+  "id": "q01",
+  "question": "How many orders are there in total?",
+  "expect": {
+   "type": "number",
+   "value": 1500
+  },
+  "ref_sql": "SELECT COUNT(*) FROM sales"
+ },
+ {
+  "id": "q02",
+  "question": "What is the total revenue?",
+  "expect": {
+   "type": "number",
+   "value": 1609763.74
+  },
+  "ref_sql": "SELECT SUM(revenue) FROM sales"
+ },
+ {
+  "id": "q03",
+  "question": "What is the average revenue per order?",
+  "expect": {
+   "type": "number",
+   "value": 1073.18
+  },
+  "ref_sql": "SELECT AVG(revenue) FROM sales"
+ },
+ {
+  "id": "q04",
+  "question": "Which region has the highest total revenue?",
+  "expect": {
+   "type": "text",
+   "value": "North"
+  },
+  "ref_sql": "SELECT region, SUM(revenue) AS total FROM sales GROUP BY region ORDER BY total DESC"
+ },
+ {
+  "id": "q05",
+  "question": "Which category has the lowest total revenue?",
+  "expect": {
+   "type": "text",
+   "value": "Accessories"
+  },
+  "ref_sql": "SELECT category, SUM(revenue) AS total FROM sales GROUP BY category ORDER BY total"
+ },
+ {
+  "id": "q06",
+  "question": "Which sales rep has the highest total revenue?",
+  "expect": {
+   "type": "text",
+   "value": "Blake"
+  },
+  "ref_sql": "SELECT sales_rep, SUM(revenue) AS total FROM sales GROUP BY sales_rep ORDER BY total DESC"
+ },
+ {
+  "id": "q07",
+  "question": "What is the total quantity of Monitors sold?",
+  "expect": {
+   "type": "number",
+   "value": 680
+  },
+  "ref_sql": "SELECT SUM(quantity) FROM sales WHERE category = 'Monitors'"
+ },
+ {
+  "id": "q08",
+  "question": "What is the total revenue in the North region?",
+  "expect": {
+   "type": "number",
+   "value": 492143.77
+  },
+  "ref_sql": "SELECT SUM(revenue) FROM sales WHERE region = 'North'"
+ },
+ {
+  "id": "q09",
+  "question": "What is the single largest order revenue?",
+  "expect": {
+   "type": "number",
+   "value": 7205.4
+  },
+  "ref_sql": "SELECT MAX(revenue) FROM sales"
+ },
+ {
+  "id": "q10",
+  "question": "How many orders had a discount greater than zero?",
+  "expect": {
+   "type": "number",
+   "value": 757
+  },
+  "ref_sql": "SELECT COUNT(*) FROM sales WHERE discount > 0"
+ },
+ {
+  "id": "q11",
+  "question": "Which calendar month (1-12) had the highest revenue?",
+  "expect": {
+   "type": "number",
+   "value": 10
+  },
+  "ref_sql": "SELECT month(order_date) AS m, SUM(revenue) AS total FROM sales GROUP BY m ORDER BY total DESC"
+ },
+ {
+  "id": "q12",
+  "question": "How many distinct sales reps are there?",
+  "expect": {
+   "type": "number",
+   "value": 6
+  },
+  "ref_sql": "SELECT COUNT(DISTINCT sales_rep) FROM sales"
+ },
+ {
+  "id": "q13",
+  "question": "Which team (from the reps table) has the highest total revenue?",
+  "expect": {
+   "type": "text",
+   "value": "Enterprise"
+  },
+  "ref_sql": "SELECT r.team, SUM(s.revenue) AS total FROM sales s JOIN reps r USING (sales_rep) GROUP BY r.team ORDER BY total DESC"
+ },
+ {
+  "id": "q14",
+  "question": "What is the total revenue of the Enterprise team?",
+  "expect": {
+   "type": "number",
+   "value": 607929.87
+  },
+  "ref_sql": "SELECT SUM(s.revenue) FROM sales s JOIN reps r USING (sales_rep) WHERE r.team = 'Enterprise'"
+ },
+ {
+  "id": "q15",
+  "question": "Which sales rep has the highest revenue as a fraction of their annual quota?",
+  "expect": {
+   "type": "text",
+   "value": "Finley"
+  },
+  "ref_sql": "SELECT s.sales_rep, SUM(s.revenue)/ANY_VALUE(r.annual_quota) AS pct FROM sales s JOIN reps r USING (sales_rep) GROUP BY s.sales_rep ORDER BY pct DESC"
+ }
+]

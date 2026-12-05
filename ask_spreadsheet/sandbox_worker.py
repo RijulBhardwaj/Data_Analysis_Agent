@@ -1,4 +1,5 @@
 """Child-process side of the sandbox. Reads a pickle from stdin, prints one JSON line."""
+
 from __future__ import annotations
 
 import builtins as _b
@@ -9,12 +10,55 @@ import pickle
 import sys
 
 SAFE_BUILTIN_NAMES = [
-    "abs", "all", "any", "bool", "dict", "divmod", "enumerate", "filter", "float", "frozenset",
-    "int", "isinstance", "issubclass", "iter", "len", "list", "map", "max", "min", "next", "pow",
-    "print", "range", "repr", "reversed", "round", "set", "slice", "sorted", "str", "sum", "tuple",
-    "zip", "bytes", "chr", "ord", "hash", "callable", "hasattr", "format",
-    "Exception", "ValueError", "TypeError", "KeyError", "IndexError", "ZeroDivisionError",
-    "True", "False", "None",
+    "abs",
+    "all",
+    "any",
+    "bool",
+    "dict",
+    "divmod",
+    "enumerate",
+    "filter",
+    "float",
+    "frozenset",
+    "int",
+    "isinstance",
+    "issubclass",
+    "iter",
+    "len",
+    "list",
+    "map",
+    "max",
+    "min",
+    "next",
+    "pow",
+    "print",
+    "range",
+    "repr",
+    "reversed",
+    "round",
+    "set",
+    "slice",
+    "sorted",
+    "str",
+    "sum",
+    "tuple",
+    "zip",
+    "bytes",
+    "chr",
+    "ord",
+    "hash",
+    "callable",
+    "hasattr",
+    "format",
+    "Exception",
+    "ValueError",
+    "TypeError",
+    "KeyError",
+    "IndexError",
+    "ZeroDivisionError",
+    "True",
+    "False",
+    "None",
 ]
 ALLOWED_ROOTS = {"pandas", "numpy", "plotly", "math", "statistics", "datetime"}
 
@@ -23,9 +67,12 @@ def _limit_resources() -> None:
     try:
         import resource
 
-        resource.setrlimit(resource.RLIMIT_AS, (3 * 1024**3, 3 * 1024**3))
+        resource.setrlimit(resource.RLIMIT_AS, (2 * 1024**3, 2 * 1024**3))
         resource.setrlimit(resource.RLIMIT_CORE, (0, 0))
-    except Exception:
+        resource.setrlimit(resource.RLIMIT_FSIZE, (0, 0))  # cannot write files of any size
+        resource.setrlimit(resource.RLIMIT_CPU, (30, 30))  # CPU-seconds backstop to the wall-clock timeout
+        resource.setrlimit(resource.RLIMIT_NOFILE, (64, 64))
+    except Exception:  # nosec B110
         pass
 
 
@@ -36,7 +83,8 @@ def _guarded_import(name, globals=None, locals=None, fromlist=(), level=0):
 
 
 def main() -> None:
-    payload = pickle.loads(sys.stdin.buffer.read())
+    # Input is the parent process's own pickle (same user, same app), never user-supplied bytes.
+    payload = pickle.loads(sys.stdin.buffer.read())  # nosec B301
     code, df = payload["code"], payload["df"]
     _limit_resources()
     import numpy as np
@@ -50,7 +98,7 @@ def main() -> None:
     buf = io.StringIO()
     try:
         with contextlib.redirect_stdout(buf):
-            exec(compile(code, "<analysis>", "exec"), env)  # noqa: S102 - AST-checked, restricted builtins
+            exec(compile(code, "<analysis>", "exec"), env)  # nosec B102  (AST-checked code, restricted builtins, rlimits)
         res, fig = env.get("result"), env.get("fig")
         out: dict = {"ok": True, "stdout": buf.getvalue()[:2000], "kind": "none"}
         if isinstance(res, pd.Series):

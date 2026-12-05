@@ -1,4 +1,5 @@
 """Bundled SYNTHETIC sample datasets (generated with a fixed seed; not real data)."""
+
 from __future__ import annotations
 
 from pathlib import Path
@@ -45,7 +46,9 @@ def make_messy_customers(n: int = 300, seed: int = 11) -> pd.DataFrame:
         {
             "customer_id": np.arange(1, n + 1),
             "name": [f"Customer {i}" for i in range(1, n + 1)],
-            "signup_date": (pd.to_datetime("2023-01-01") + pd.to_timedelta(rng.integers(0, 700, n), unit="D")).strftime("%Y-%m-%d"),
+            "signup_date": (
+                pd.to_datetime("2023-01-01") + pd.to_timedelta(rng.integers(0, 700, n), unit="D")
+            ).strftime("%Y-%m-%d"),
             "age": rng.integers(18, 80, n).astype(float),
             "plan": rng.choice(["Free", "Pro", "Team"], n, p=[0.5, 0.3, 0.2]),
             "monthly_spend": [f"${v:,.2f}" for v in rng.gamma(2, 30, n)],
@@ -58,6 +61,28 @@ def make_messy_customers(n: int = 300, seed: int = 11) -> pd.DataFrame:
     return pd.concat([df, df.sample(12, random_state=1)], ignore_index=True)
 
 
+REPS_FILE = "sample_reps_synthetic.csv"
+JOIN_DEMO = "Synthetic sales + reps (multi-table join demo)"
+
+
+def make_reps() -> pd.DataFrame:
+    """Lookup table keyed by `sales_rep`, for the multi-table join demo (synthetic)."""
+    return pd.DataFrame(
+        {
+            "sales_rep": ["Avery", "Blake", "Casey", "Drew", "Emery", "Finley"],
+            "team": ["Enterprise", "Enterprise", "SMB", "SMB", "Retail", "Retail"],
+            "annual_quota": [300000, 320000, 250000, 250000, 200000, 180000],
+        }
+    )
+
+
+def load_tables(label: str) -> dict[str, pd.DataFrame]:
+    """name -> DataFrame for a sample choice (the join demo returns two tables)."""
+    if label == JOIN_DEMO:
+        return {"sales": load_sample("Synthetic sales (clean)"), "reps": pd.read_csv(DATA_DIR / REPS_FILE)}
+    return {"data": load_sample(label)}
+
+
 def load_sample(label: str) -> pd.DataFrame:
     df = pd.read_csv(DATA_DIR / SAMPLES[label])
     if "order_date" in df:
@@ -68,4 +93,7 @@ def load_sample(label: str) -> pd.DataFrame:
 if __name__ == "__main__":
     DATA_DIR.mkdir(exist_ok=True)
     make_sales().to_csv(DATA_DIR / SAMPLES["Synthetic sales (clean)"], index=False)
-    make_messy_customers().to_csv(DATA_DIR / SAMPLES["Synthetic customers (messy, for cleaning)"], index=False)
+    make_reps().to_csv(DATA_DIR / REPS_FILE, index=False)
+    make_messy_customers().to_csv(
+        DATA_DIR / SAMPLES["Synthetic customers (messy, for cleaning)"], index=False
+    )

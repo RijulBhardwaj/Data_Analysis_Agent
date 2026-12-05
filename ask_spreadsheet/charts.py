@@ -1,4 +1,5 @@
 """Quick charts with plotly (no LLM needed)."""
+
 from __future__ import annotations
 
 import pandas as pd
@@ -9,7 +10,9 @@ CHART_TYPES = ("bar", "line", "scatter", "histogram", "box", "pie")
 AGGS = ("sum", "mean", "median", "count", "max", "min")
 
 
-def make_chart(df: pd.DataFrame, kind: str, x: str, y: str | None = None, color: str | None = None, agg: str = "sum") -> go.Figure:
+def make_chart(
+    df: pd.DataFrame, kind: str, x: str, y: str | None = None, color: str | None = None, agg: str = "sum"
+) -> go.Figure:
     if kind not in CHART_TYPES:
         raise ValueError(f"Unknown chart type: {kind}")
     if x not in df.columns or (y and y not in df.columns) or (color and color not in df.columns):

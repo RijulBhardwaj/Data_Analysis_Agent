@@ -38,7 +38,9 @@ def test_ask_success_anthropic():
     out = analyst.ask(DF, "revenue by region?", LLMClient("Anthropic", "k", client=fake))
     assert out.error == "" and "North" in out.answer
     assert out.result.table["revenue"].tolist() == [40, 20] and out.result.fig is not None
-    assert fake.calls[0]["model"] == "claude-sonnet-5-5" and "revenue" in fake.calls[0]["messages"][0]["content"]
+    assert (
+        fake.calls[0]["model"] == "claude-sonnet-5-5" and "revenue" in fake.calls[0]["messages"][0]["content"]
+    )
 
 
 def test_ask_openai_and_retry_after_blocked_code():
