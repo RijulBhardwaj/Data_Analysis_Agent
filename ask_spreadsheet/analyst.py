@@ -165,16 +165,12 @@ def _ask(question, llm, history, timeout, mode, system, schema, extract, run) ->
     return out
 
 
+_ID_NAME = re.compile(r"(?i:^id$|[_\s-]id$)|[a-z](?:Id|ID)$")
+
+
 def is_id_like(s: pd.Series) -> bool:
-    """Identifier columns (name ends in id, or all-unique integers) are dimensions, not measures."""
-    name = str(s.name).strip().lower().replace(" ", "_")
-    if (
-        name == "id"
-        or name.endswith("_id")
-        or name.endswith("id")
-        and len(name) > 2
-        and not name[-3].isalpha()
-    ):
+    """Identifier columns (id, order_id, customerId, or all-unique integers) are dimensions, not measures."""
+    if _ID_NAME.search(str(s.name).strip()):
         return True
     return bool(pd.api.types.is_integer_dtype(s) and len(s) > 1 and s.nunique() == len(s))
 

@@ -113,3 +113,10 @@ def test_heuristics_treat_ids_as_dimensions():
     qs = " ".join(analyst.heuristic_questions(df))
     assert "order_id" not in qs and "customerid" not in qs and "row_no" not in qs and "revenue" in qs
     assert analyst.is_id_like(df["order_id"]) and not analyst.is_id_like(df["revenue"])
+
+
+def test_paid_stays_a_measure_and_id_names():
+    df = pd.DataFrame({"paid": [1.5, 2.5, 1.5], "amount_paid": [1, 1, 2], "avoid": [3, 3, 4]})
+    assert not any(analyst.is_id_like(df[c]) for c in df)
+    for name in ["id", "ID", "order_id", "Order ID", "order-id", "customerId", "customerID"]:
+        assert analyst.is_id_like(pd.Series([1.0, 1.0], name=name)), name
