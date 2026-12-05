@@ -48,4 +48,9 @@ class LLMClient:
             )
             return (r.choices[0].message.content or "").strip()
         except Exception as e:  # SDK errors vary by provider; surface a short message
+            if getattr(e, "status_code", None) == 404 or type(e).__name__ == "NotFoundError":
+                tips = ", ".join(PROVIDERS[self.provider]["models"])
+                raise LLMError(
+                    f"Model '{self.model}' is not available to your {self.provider} key. Try one of: {tips}."
+                ) from e
             raise LLMError(f"{self.provider} request failed: {type(e).__name__}: {str(e)[:300]}") from e

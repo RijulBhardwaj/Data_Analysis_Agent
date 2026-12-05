@@ -165,10 +165,24 @@ def _ask(question, llm, history, timeout, mode, system, schema, extract, run) ->
     return out
 
 
+def is_id_like(s: pd.Series) -> bool:
+    """Identifier columns (name ends in id, or all-unique integers) are dimensions, not measures."""
+    name = str(s.name).strip().lower().replace(" ", "_")
+    if (
+        name == "id"
+        or name.endswith("_id")
+        or name.endswith("id")
+        and len(name) > 2
+        and not name[-3].isalpha()
+    ):
+        return True
+    return bool(pd.api.types.is_integer_dtype(s) and len(s) > 1 and s.nunique() == len(s))
+
+
 def heuristic_questions(df: pd.DataFrame, n: int = 6) -> list[str]:
     """Key-free suggestions built from the schema."""
     kinds = {c: column_kind(df[c]) for c in df.columns}
-    num = [c for c, k in kinds.items() if k == "numeric"]
+    num = [c for c, k in kinds.items() if k == "numeric" and not is_id_like(df[c])]
     cat = [c for c, k in kinds.items() if k == "categorical"]
     dt = [c for c, k in kinds.items() if k == "datetime"]
     qs = []

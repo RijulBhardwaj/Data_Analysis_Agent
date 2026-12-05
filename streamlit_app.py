@@ -31,7 +31,16 @@ with st.sidebar:
         value=secret_default,
         help="Used only for this session; never stored or logged.",
     )
-    model = st.selectbox("Model", PROVIDERS[provider]["models"])
+    suggested = st.selectbox("Suggested models", PROVIDERS[provider]["models"])
+    model = (
+        st.text_input(
+            "Model",
+            value=suggested,
+            key=f"model_{provider}_{suggested}",
+            help="Type any model ID your key can use.",
+        )
+        or suggested
+    ).strip()
     st.caption(
         "When you ask a question, the column names, the first 3 rows and the result preview are sent to the provider."
     )

@@ -79,3 +79,37 @@ def test_suggestions_parse_and_fallback():
 
 def test_extract_code():
     assert analyst.extract_code("hi ```python\nx=1\n``` bye") == "x=1"
+
+
+def test_model_not_found_message():
+    class NotFoundError(Exception):
+        status_code = 404
+
+    def boom(**kw):
+        raise NotFoundError("model: nope")
+
+    fake = SimpleNamespace(chat=SimpleNamespace(completions=SimpleNamespace(create=boom)))
+    with pytest.raises(
+        LLMError, match=r"Model 'nope-1' is not available to your OpenAI key. Try one of: gpt-6-luna"
+    ):
+        LLMClient("OpenAI", "k", model="nope-1", client=fake).complete(
+            "s", [{"role": "user", "content": "x"}]
+        )
+    fake2 = SimpleNamespace(messages=SimpleNamespace(create=boom))
+    with pytest.raises(LLMError, match="not available to your Anthropic key"):
+        LLMClient("Anthropic", "k", model="x", client=fake2).complete("s", [{"role": "user", "content": "x"}])
+
+
+def test_heuristics_treat_ids_as_dimensions():
+    df = pd.DataFrame(
+        {
+            "order_id": range(1, 31),
+            "customerid": range(100, 130),
+            "region": ["N", "S"] * 15,
+            "revenue": [float(i) for i in range(30)],
+            "row_no": range(30),
+        }
+    )
+    qs = " ".join(analyst.heuristic_questions(df))
+    assert "order_id" not in qs and "customerid" not in qs and "row_no" not in qs and "revenue" in qs
+    assert analyst.is_id_like(df["order_id"]) and not analyst.is_id_like(df["revenue"])
