@@ -10,8 +10,8 @@ from ask_spreadsheet import io as sio
 from ask_spreadsheet import profile as prof
 from ask_spreadsheet.llm import PROVIDERS, LLMClient, LLMError
 
-st.set_page_config(page_title="Ask Your Spreadsheet", page_icon="📊", layout="wide")
-st.title("📊 Ask Your Spreadsheet")
+st.set_page_config(page_title="Ask Your Spreadsheet", layout="wide")
+st.title("Ask Your Spreadsheet")
 st.caption(
     "Profile, chart and clean a CSV/Excel file without a key. Add an API key to ask questions in plain English."
 )
