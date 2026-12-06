@@ -1,5 +1,7 @@
 # Ask Your Spreadsheet
 
+**Live app:** [https://dataanalysi-jcnde2atao4wy9kmnxcmay.streamlit.app/](https://dataanalysi-jcnde2atao4wy9kmnxcmay.streamlit.app/)
+
 [![CI](https://github.com/RijulBhardwaj/data_analysis_agent/actions/workflows/ci.yml/badge.svg?branch=ccr-89469e25-qxfhkm)](https://github.com/RijulBhardwaj/data_analysis_agent/actions/workflows/ci.yml)
 [![Deploy to Streamlit](https://static.streamlit.io/badges/streamlit_badge_black_white.svg)](https://share.streamlit.io/deploy?repository=RijulBhardwaj/data_analysis_agent&branch=ccr-89469e25-qxfhkm&mainModule=streamlit_app.py)
 
