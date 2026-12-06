@@ -1,7 +1,17 @@
 # Ask Your Spreadsheet
 
+[![CI](https://github.com/RijulBhardwaj/data_analysis_agent/actions/workflows/ci.yml/badge.svg?branch=ccr-89469e25-qxfhkm)](https://github.com/RijulBhardwaj/data_analysis_agent/actions/workflows/ci.yml)
+[![Deploy to Streamlit](https://static.streamlit.io/badges/streamlit_badge_black_white.svg)](https://share.streamlit.io/deploy?repository=RijulBhardwaj/data_analysis_agent&branch=ccr-89469e25-qxfhkm&mainModule=streamlit_app.py)
+
 A safe, useful analyst for CSV and Excel files. Upload a file, get an instant profile, quick charts and a
 cleaning helper with no API key. Add your own Anthropic or OpenAI key to ask questions in plain English.
+
+## Screenshots
+
+<img src="docs/screenshots/profile.png" width="48%" alt="Profile tab">
+<img src="docs/screenshots/charts.png" width="48%" alt="Charts tab">
+<img src="docs/screenshots/clean.png" width="48%" alt="Clean tab">
+<img src="docs/screenshots/ask.png" width="48%" alt="Ask tab without a key">
 
 **Who it is for:** people with a spreadsheet and questions, who do not write pandas.
 
@@ -56,7 +66,7 @@ the chosen provider. Nothing is stored; the key lives only in the session (or `s
 - **Eval (measured here):** the 15-question set run with the scripted reference-SQL LLM passes 15/15. That checks the
   harness, SQL execution and answer matching, not model accuracy. No real API key was available in this build, so
   **no model accuracy is reported**; run `python evals/run_eval.py --provider Anthropic` with a key to get one.
-- Tests: 72 pytest tests pass (was 49).
+- Tests: 75 pytest tests pass (checked locally).
 Test coverage: profile, cleaning, I/O, charts, sandbox blocking/timeout, SQL safety, export, eval, mocked LLM path for both
 providers, AppTest smoke and flow tests. Sandbox start-up is roughly one second per question (new Python process; measured informally).
 
@@ -66,14 +76,21 @@ providers, AppTest smoke and flow tests. Sandbox start-up is roughly one second 
 - SQL mode sees the tables as loaded (after any cleaning of the working table); Python mode sees only the working table.
 - Only the first 1,000 result rows are returned; follow-ups see the previous 3 code snippets, not the results.
 
-## Run locally
-```
+## Quick start
+```bash
+git clone https://github.com/RijulBhardwaj/data_analysis_agent && cd data_analysis_agent
 pip install -r requirements.txt
 streamlit run streamlit_app.py
-pip install -r requirements-dev.txt && pytest
 ```
 Optional keys via `.streamlit/secrets.toml`: `ANTHROPIC_API_KEY = "..."` / `OPENAI_API_KEY = "..."` (never commit it).
 
 ## Deploy
-share.streamlit.io: repo `data_analysis_agent`, branch `ccr-89469e25-qxfhkm`, main file `streamlit_app.py`, Python 3.13. Add keys under Secrets if
-you want a default; otherwise users paste their own.
+[![Deploy to Streamlit](https://static.streamlit.io/badges/streamlit_badge_black_white.svg)](https://share.streamlit.io/deploy?repository=RijulBhardwaj/data_analysis_agent&branch=ccr-89469e25-qxfhkm&mainModule=streamlit_app.py)
+One tap: Python 3.13, main file `streamlit_app.py`. Optional secrets: `ANTHROPIC_API_KEY`, `OPENAI_API_KEY` (otherwise users paste their own key in the sidebar).
+
+## Tests
+```bash
+pip install -r requirements-dev.txt
+ruff check . && pytest -q      # 75 tests pass
+python evals/run_eval.py --mock
+```
