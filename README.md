@@ -2,8 +2,8 @@
 
 **Live app:** [https://dataanalysi-jcnde2atao4wy9kmnxcmay.streamlit.app/](https://dataanalysi-jcnde2atao4wy9kmnxcmay.streamlit.app/)
 
-[![CI](https://github.com/RijulBhardwaj/data_analysis_agent/actions/workflows/ci.yml/badge.svg?branch=ccr-89469e25-qxfhkm)](https://github.com/RijulBhardwaj/data_analysis_agent/actions/workflows/ci.yml)
-[![Deploy to Streamlit](https://static.streamlit.io/badges/streamlit_badge_black_white.svg)](https://share.streamlit.io/deploy?repository=RijulBhardwaj/data_analysis_agent&branch=ccr-89469e25-qxfhkm&mainModule=streamlit_app.py)
+[![CI](https://github.com/RijulBhardwaj/data_analysis_agent/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/RijulBhardwaj/data_analysis_agent/actions/workflows/ci.yml)
+[![Deploy to Streamlit](https://static.streamlit.io/badges/streamlit_badge_black_white.svg)](https://share.streamlit.io/deploy?repository=RijulBhardwaj/data_analysis_agent&branch=main&mainModule=streamlit_app.py)
 
 A safe, useful analyst for CSV and Excel files. Upload a file, get an instant profile, quick charts and a
 cleaning helper with no API key. Add your own Anthropic or OpenAI key to ask questions in plain English.
@@ -88,7 +88,7 @@ streamlit run streamlit_app.py
 Optional keys via `.streamlit/secrets.toml`: `ANTHROPIC_API_KEY = "..."` / `OPENAI_API_KEY = "..."` (never commit it).
 
 ## Deploy
-[![Deploy to Streamlit](https://static.streamlit.io/badges/streamlit_badge_black_white.svg)](https://share.streamlit.io/deploy?repository=RijulBhardwaj/data_analysis_agent&branch=ccr-89469e25-qxfhkm&mainModule=streamlit_app.py)
+[![Deploy to Streamlit](https://static.streamlit.io/badges/streamlit_badge_black_white.svg)](https://share.streamlit.io/deploy?repository=RijulBhardwaj/data_analysis_agent&branch=main&mainModule=streamlit_app.py)
 One tap: Python 3.13, main file `streamlit_app.py`. Optional secrets: `ANTHROPIC_API_KEY`, `OPENAI_API_KEY` (otherwise users paste their own key in the sidebar).
 
 ## Tests and CI
