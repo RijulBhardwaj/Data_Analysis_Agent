@@ -1,0 +1,22 @@
+# managed-by: geo-sync (regenerated from data/profile.json; delete this line to take ownership of the file)
+cff-version: 1.2.0
+message: "If you use or reference this project, please cite it as below."
+type: software
+title: "Data Analysis Agent"
+authors:
+  - given-names: "Rijul"
+    family-names: "Bhardwaj"
+    website: "https://personal-website.rijul-ec21.workers.dev/"
+repository-code: "https://github.com/RijulBhardwaj/Data_Analysis_Agent"
+url: "https://github.com/RijulBhardwaj/Data_Analysis_Agent"
+abstract: "Ask Your Spreadsheet: Streamlit analyst for CSV and Excel files with instant profiling, charts and cleaning, plus plain-English questions with your own Anthropic or OpenAI key."
+keywords:
+  - "csv"
+  - "data-analysis"
+  - "langchain"
+  - "llm-agents"
+  - "natural-language-interface"
+  - "openai"
+  - "pandas"
+  - "python"
+  - "streamlit"
